@@ -23,8 +23,12 @@ export interface CallTranscriptResponse {
   status: RequestCallStatus;
   /** Outcome of a finished call; null until the call finishes. */
   completion_category?: RequestCallCompletionCategory | null;
+  /** Why the call failed; set when `status` is `failed`. */
+  failure_reason?: string | null;
   /** What was said. */
   summary?: string | null;
+  /** Offset in seconds where the opening disclosure finished playing. */
+  disclosure_end_seconds?: number | null;
   /** Utterances in order. */
   items?: Array<CallTranscriptItem>;
 }
@@ -59,6 +63,8 @@ export interface CreateSdkRequest {
   objective: string;
   /** The person Aurora calls on behalf of. */
   user_details: UserDetailsInput;
+  /** ISO 8601 timestamp after which Aurora can stop trying to reach targets. */
+  deadline?: string | null;
   /** Businesses or people to call in addition to (or instead of) discovered businesses. */
   targets?: Array<PhoneTarget | NamedBusinessTarget | GmapsLinkTarget>;
   /** Business discovery settings. */
@@ -67,6 +73,8 @@ export interface CreateSdkRequest {
   personalisation_options?: PersonalisationOptionsInput | null;
   /** URL that receives status updates for this request. */
   webhook_uri?: string | null;
+  /** Free-form JSON object attached to the request and included in webhook payloads. */
+  metadata?: Record<string, unknown> | null;
   /** Deduplication key in the body; when set, the server uses it instead of the `Idempotency-Key` header. */
   idempotency_key?: string | null;
 }
@@ -166,6 +174,8 @@ export interface PersonalisationOptionsInput {
   caller_id?: PhoneNumberString | null;
   /** Voice preference for the calls. */
   voice_preference?: VoicePreferenceInput | null;
+  /** Up to two ISO 639-1 language codes, ordered by preference. */
+  languages?: Array<string> | null;
 }
 
 /** Phone number in E.164 format (for example, `+14155550188`). */
@@ -224,6 +234,8 @@ export interface RequestCallSummary extends Record<string, unknown> {
   completed_at?: string | null;
   /** Call length in seconds. */
   duration_seconds?: number | null;
+  /** Offset in seconds where the opening disclosure finished playing. */
+  disclosure_end_seconds?: number | null;
   /** Whether `getCallRecording` has audio for this call. */
   has_recording?: boolean;
   /** Whether `getCallTranscript` has items for this call. */
@@ -270,6 +282,10 @@ export interface RequestDetailResponse {
   calls?: Array<RequestCallSummary>;
   /** Webhook URL as submitted. */
   webhook_uri?: string | null;
+  /** Client-supplied deduplication key, if provided when creating the request. */
+  idempotency_key?: string | null;
+  /** Free-form JSON object attached to the request, if provided. */
+  metadata?: Record<string, unknown> | null;
   /** ISO 8601 date-time. */
   created_at: string;
   /** When calling started. */
@@ -300,6 +316,10 @@ export interface RequestListItem {
   target_options?: Record<string, unknown>;
   /** Summary of the outcome once available. */
   overall_summary?: string | null;
+  /** Client-supplied deduplication key, if provided when creating the request. */
+  idempotency_key?: string | null;
+  /** Free-form JSON object attached to the request, if provided. */
+  metadata?: Record<string, unknown> | null;
   /** Number of calls placed. */
   call_count?: number;
   /** Number of results gathered. */
@@ -384,6 +404,10 @@ export interface TargetOptionsInput {
   radius?: number | null;
   /** ISO 3166-1 alpha-2 codes; targets whose number belongs to one of them are never called. */
   country_blacklist?: Array<string>;
+  /** Maximum targets to start outreach to initially (1 to 200, default 200). */
+  initial_target_limit?: number;
+  /** Whether outreach may expand to remaining targets after 15 minutes. Defaults to true. */
+  allow_exceeding_target_limit?: boolean;
 }
 
 /** State of an OTP send attempt. */
